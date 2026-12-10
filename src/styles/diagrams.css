@@ -143,6 +143,9 @@ figure.dg figcaption {
 }
 
 /* 연결선 */
+.dg .dg-arrowhead {
+  fill: var(--muted-foreground);
+}
 .dg .dg-line {
   fill: none;
   stroke: var(--muted-foreground);
