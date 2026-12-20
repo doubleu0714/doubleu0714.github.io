@@ -11,6 +11,8 @@ export default defineAstroPaperConfig({
     lang: "ko",
     timezone: "Asia/Seoul",
     dir: "ltr",
+    // Google Search Console 소유권 확인용 메타태그 (GA 확인의 예비 수단)
+    googleVerification: "mIBODJQ6whl9gWAbq6BIO-mFDFNtj29WgHYoNqTtIpU",
   },
   posts: {
     perPage: 10,
