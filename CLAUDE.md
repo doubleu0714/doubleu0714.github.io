@@ -39,6 +39,7 @@ GitHub Pages + Astro([AstroPaper](https://github.com/satnaing/astro-paper) 테�
   - 마크다운에 인라인 SVG를 `<figure class="dg">`로 직접 넣고 `<figcaption>`에 "그림 N. 설명"을 쓴다. HTML 블록 안에는 **빈 줄을 넣지 않는다**(빈 줄이 있으면 마크다운이 블록을 끊는다).
   - 스타일과 애니메이션 CSS는 `src/styles/diagrams.css`에 두고, 클래스는 `dg-` 접두사를 쓴다. 색은 테마 변수(`--accent`, `--foreground` 등)를 쓰고 라이트/다크 양쪽에서 확인한다.
   - 단계별 등장은 `dg-on dg-on-N`(반복 주기의 N% 지점에 등장) 클래스를 재사용하고, 필요한 N이 없으면 키프레임을 추가한다.
+  - 모든 그림에는 `src/scripts/diagram-player.ts`가 "이전/다음/자동 재생" 버튼을 자동으로 붙인다. 단계는 `dg-on-N`의 N 값마다 하나, `dg-cover` 타임라인은 한 칸(40px)마다 하나다(칸 수가 12가 아니면 figure에 `data-dg-cells`). 새 애니메이션 방식을 추가하면 이 스크립트에도 수동 단계를 추가한다.
   - `prefers-reduced-motion`이면 애니메이션을 멈추고 완성된 장면을 보여 준다. 모바일에서는 그림이 가로 스크롤된다.
   - `role="img"`와 `aria-label`로 그림의 내용을 글로 설명한다.
 - 비유 세계관(식당 등)과 글꼴 규칙(기울임꼴 금지)은 그림 안에서도 그대로 지킨다.
