@@ -3,7 +3,7 @@ import { defineAstroPaperConfig } from "./src/types/config";
 export default defineAstroPaperConfig({
   site: {
     url: "https://doubleu0714.github.io/",
-    title: "원형's 블로그",
+    title: "내가 공부하려고",
     description: "개발하며 배운 것과 일상을 기록하는 블로그",
     author: "원형",
     profile: "https://github.com/doubleu0714",
