@@ -10,7 +10,7 @@ tags:
 
 스킬을 하나 만들었습니다. 배포 절차를 빠짐없이 적은 300줄짜리 `SKILL.md`입니다. 그런데 정작 필요할 때 Claude가 그 스킬을 부르지 않습니다. 직접 불러 주면 이번에는 상황이 조금만 달라져도 적힌 순서를 고집하다가 막힙니다. 에이전트를 오래 돌리는 스크립트도 비슷합니다. 재시도, 검토, 요약 단계를 겹겹이 붙였는데, 결과는 여전히 "다 됐습니다"라는 말뿐이고 열어 보면 핵심 기능이 동작하지 않습니다.
 
-Claude Code를 만드는 사람들도 같은 일을 겪었고, 그 과정에서 배운 것을 2026년에 여러 편의 글로 공개했습니다. 이 글은 Claude Code 팀의 Thariq Shihipar가 쓴 "Lessons from building Claude Code" 연재, Anthropic Labs 팀과 Claude Platform 팀이 쓴 하네스 설계 글, 그리고 공식 문서를 바탕으로 **스킬을 어떻게 쓰고, 하네스를 어떻게 설계하는지**를 정리합니다.
+Claude Code를 만드는 사람들도 같은 일을 겪었고, 그 과정에서 배운 것을 2025년 말부터 여러 편의 글로 공개했습니다. 이 글은 Claude Code 팀의 Thariq Shihipar가 쓴 "Lessons from building Claude Code" 연재, Anthropic Labs 팀과 Claude Platform 팀이 쓴 하네스 설계 글, 그리고 공식 문서를 바탕으로 **스킬을 어떻게 쓰고, 하네스를 어떻게 설계하는지**를 정리합니다.
 
 > 💡 `CLAUDE.md`, 스킬, 훅, 서브에이전트가 각각 무엇이고 언제 고르는지는 앞선 글 [주방 하나를 차리는 일, Claude 에이전트 구성하기](/posts/claude-agent-setup/)에서 다뤘습니다. 이 글은 그다음 단계로, **고른 뒤에 어떻게 잘 쓰는지**에 집중합니다.
 
@@ -123,7 +123,7 @@ Anthropic은 내부 스킬 수백 개를 정리해 보니 아홉 갈래로 묶�
 스킬은 마크다운 파일 하나가 아니라 **폴더**입니다. `SKILL.md`는 카드 앞면처럼 핵심과 안내만 담고, 상세 내용은 `references/`에, 반복 작업은 `scripts/`에 둡니다. 이렇게 단계별로 펼쳐 보게 하는 방식을 **점진적 공개**(progressive disclosure)라고 합니다. 아래 그림은 DB의 큰 테이블에 인덱스(검색을 빠르게 하는 색인)를 추가해 달라는 요청을 처리하는 과정입니다. 폴더의 무엇이 읽히고, 무엇이 끝까지 읽히지 않는지 보면 됩니다.
 
 <figure class="dg">
-<svg viewBox="0 0 640 372" role="img" aria-label="스킬 폴더가 단계별로 펼쳐지는 과정. 세션이 시작되면 이름과 설명만 컨텍스트에 들어갑니다. 컬럼을 추가해 달라는 요청이 오면 SKILL.md 본문이 들어갑니다. 큰 테이블에 인덱스를 거는 상황이라 large-tables.md만 추가로 읽고, two-step-changes.md는 읽지 않습니다. 검사 스크립트는 내용이 아니라 실행 결과 한 줄만 컨텍스트에 들어갑니다.">
+<svg viewBox="0 0 640 372" role="img" aria-label="스킬 폴더가 단계별로 펼쳐지는 과정. 세션이 시작되면 이름과 설명만 컨텍스트에 들어갑니다. 인덱스를 추가해 달라는 요청이 오면 SKILL.md 본문이 들어갑니다. 큰 테이블에 인덱스를 거는 상황이라 large-tables.md만 추가로 읽고, two-step-changes.md는 읽지 않습니다. 검사 스크립트는 내용이 아니라 실행 결과 한 줄만 컨텍스트에 들어갑니다.">
 <text class="dg-title" x="8" y="20">레시피 카드 묶음 (스킬 폴더)</text>
 <text class="dg-title" x="364" y="20">요리사의 머릿속 (컨텍스트)</text>
 <rect class="dg-sep" x="360" y="32" width="272" height="296" rx="8" fill="none"/>
@@ -343,7 +343,7 @@ for version in $(ls "$DIR" | sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | uniq -d
   echo "FAIL: V$version 이 두 번 쓰였습니다: $(cd "$DIR" && ls V"$version"__* | xargs)"; fail=1
 done
 
-for changed in $(git diff --name-only --diff-filter=MD "$BASE" -- "$DIR"); do
+for changed in $(git diff --name-only --no-renames --diff-filter=MD "$(git merge-base "$BASE" HEAD)" -- "$DIR"); do
   echo "FAIL: $changed 는 이미 main에 있습니다. 되돌리고 새 파일을 만드세요."; fail=1
 done
 
@@ -351,7 +351,7 @@ done
 exit "$fail"
 ```
 
-실패 메시지가 "형식 오류"에서 끝나지 않고 **올바른 예와 다음 행동**을 알려 줍니다. 모델은 이 출력을 읽고 스스로 고칩니다.
+실패 메시지가 "형식 오류"에서 끝나지 않고 **올바른 예와 다음 행동**을 알려 줍니다. 모델은 이 출력을 읽고 스스로 고칩니다. 기존 파일이 바뀌었는지는 `main`의 최신 상태가 아니라 **브랜치가 갈라진 지점**(`git merge-base`)과 비교합니다. 그래야 그 뒤 `main`에 새로 들어온 파일을 삭제한 것으로 오해하지 않습니다. `--no-renames`는 기존 파일의 이름만 바꾼 경우도 잡기 위한 옵션입니다.
 
 ### 온디맨드 훅: 스킬이 켜졌을 때만 막는다
 
@@ -507,7 +507,7 @@ Claude Code 팀은 `PreToolUse` 훅으로 스킬 사용을 기록해, 인기 있
 }
 ```
 
-모델이 `Skill` 도구로 부른 스킬 이름이 한 줄씩 쌓입니다. 일주일 뒤 `sort ~/.claude/skill-usage.log | uniq -c | sort -rn`으로 세어 보고, 한 번도 안 불린 스킬은 `description`을 고치거나 지웁니다.
+모델이 `Skill` 도구로 부른 스킬 이름이 한 줄씩 쌓입니다. 일주일 뒤 `sort ~/.claude/skill-usage.log | uniq -c | sort -rn`으로 세어 보고, 설치된 스킬 목록과 비교해 한 번도 안 불린 스킬은 `description`을 고치거나 지웁니다. 사용자가 `/스킬이름`으로 직접 부른 것은 이 로그에 없을 수 있으니, 지우기 전에 확인하세요.
 
 ## 하지 말아야 할 것
 

@@ -66,13 +66,13 @@ Anthropic은 이 문제를 **지시의 종류에 따라 담는 그릇을 나누�
 이 구성의 핵심은 **불러오는 시점이 다르다**는 것입니다. 아래 그림에서 세션이 진행되는 동안 오른쪽 상자(컨텍스트)에 무엇이 언제 쌓이는지, 그리고 훅은 왜 상자 밖에 있는지 보면 됩니다.
 
 <figure class="dg">
-<svg viewBox="0 0 640 380" role="img" aria-label="세션 진행에 따라 컨텍스트에 쌓이는 내용. 세션을 시작하면 CLAUDE.md 전체와 스킬의 이름·설명 목록이 들어옵니다. Kotlin 파일을 열면 그 경로에 맞는 규칙 파일이 추가됩니다. 배포를 요청하면 deploy 스킬의 본문이 펼쳐집니다. 파일을 수정하면 훅이 테스트를 실행하지만, 훅은 컨텍스트 바깥에서 돌기 때문에 컨텍스트를 차지하지 않습니다.">
+<svg viewBox="0 0 640 380" role="img" aria-label="세션 진행에 따라 컨텍스트에 쌓이는 내용. 세션을 시작하면 CLAUDE.md 전체와 스킬의 이름·설명 목록이 들어옵니다. Kotlin 파일을 열면 그 경로에 맞는 규칙 파일이 추가됩니다. /deploy를 입력하면 deploy 스킬의 본문이 펼쳐집니다. 파일을 수정하면 훅이 테스트를 실행하지만, 훅은 컨텍스트 바깥에서 돌기 때문에 컨텍스트를 차지하지 않습니다.">
 <text class="dg-title" x="8" y="20">세션에서 일어난 일</text>
 <text class="dg-title" x="344" y="20">요리사의 머릿속 (컨텍스트)</text>
 <rect class="dg-sep" x="340" y="32" width="288" height="252" rx="8" fill="none"/>
 <rect class="dg-surface" x="16" y="44" width="280" height="40" rx="6"/><text class="dg-center" x="156" y="64">① 세션 시작</text>
 <rect class="dg-surface" x="16" y="104" width="280" height="40" rx="6"/><text class="dg-center" x="156" y="124">② src/main/kotlin/Order.kt 를 엶</text>
-<rect class="dg-surface" x="16" y="164" width="280" height="40" rx="6"/><text class="dg-center" x="156" y="184">③ "배포해 줘" 라고 요청</text>
+<rect class="dg-surface" x="16" y="164" width="280" height="40" rx="6"/><text class="dg-center" x="156" y="184">③ /deploy 를 입력</text>
 <rect class="dg-surface" x="16" y="224" width="280" height="40" rx="6"/><text class="dg-center" x="156" y="244">④ 파일을 수정함</text>
 <g class="dg-on dg-on-15"><rect class="dg-a" x="352" y="44" width="264" height="40" rx="6"/><text class="dg-center dg-a-text" x="484" y="64">CLAUDE.md 전체 (규칙판)</text></g>
 <g class="dg-on dg-on-25"><rect class="dg-surface" x="352" y="92" width="264" height="32" rx="6"/><text class="dg-center" x="484" y="108">스킬 이름·설명 목록 (바인더 표지)</text></g>
@@ -228,7 +228,7 @@ disable-model-invocation: true
 | --- | --- | --- |
 | `name` | `/` 메뉴에 보이는 이름 (생략하면 폴더 이름) | 바인더 이름표 |
 | `description` | 모델이 이 스킬을 언제 쓸지 판단하는 근거 | 바인더 표지의 한 줄 소개 |
-| `disable-model-invocation: true` | 모델이 스스로 불러오지 못하고 사용자만 `/deploy`로 실행 | 사장님이 직접 꺼내 줘야 쓰는 바인더 |
+| `disable-model-invocation: true` | 모델이 스스로 불러오지 못하고 사용자만 `/deploy`로 실행. 설명도 평소 컨텍스트에 들어가지 않음 | 사장님이 직접 꺼내 줘야 쓰는 바인더 |
 | `allowed-tools` | 스킬 실행 중 승인 없이 쓸 수 있는 도구 | 이 레시피용으로 미리 꺼내 둔 도구 |
 | `context: fork` | 스킬을 별도 서브에이전트 컨텍스트에서 실행 | 레시피를 들고 뒷방에 가서 만들어 오게 함 |
 
@@ -356,7 +356,7 @@ model: inherit
 | frontmatter 필드 | 하는 일 | 비유 |
 | --- | --- | --- |
 | `name`, `description` | 이름과 위임 기준. 모델은 `description`을 보고 이 일꾼을 부를지 정함 | 보조 요리사의 명찰과 담당 업무 |
-| `tools` | 쓸 수 있는 도구를 제한 (리뷰어는 `Edit` 없이) | 손질 담당에게는 불을 맡기지 않음 |
+| `tools` | 쓸 수 있는 도구를 제한 (리뷰어는 `Edit` 없이. 단, `Bash`가 있으면 셸 명령으로는 고칠 수 있음) | 손질 담당에게는 불을 맡기지 않음 |
 | `model` | `haiku`, `sonnet`, `opus`, `inherit` 등 실행 모델 | 일의 난이도에 맞는 사람 배정 |
 | `skills` | 시작할 때 미리 불러올 스킬 | 들고 들어갈 레시피 |
 | 본문 | 서브에이전트의 시스템 프롬프트 | 뒷방 벽의 작업 지시서 |

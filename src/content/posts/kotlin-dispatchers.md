@@ -8,7 +8,7 @@ tags:
   - 코루틴
 ---
 
-[코루틴 글](/posts/kotlin-coroutines/)에서 블로킹 작업, 즉 기다리는 동안 스레드(실제로 일하는 일꾼)를 붙잡아 두는 작업은 `Dispatchers.IO`로 감싸라고 했습니다. 하지만 "왜 IO여야 하고, Default는 안 되는지", "둘은 정확히 무엇이 다른지"는 짧게만 넘어갔습니다. 실무에서 코루틴이 느려지거나 멈추는 문제의 상당수가 바로 이 지점에서 나옵니다.
+[코루틴 글](/posts/kotlin-coroutines/)에서 블로킹 작업, 즉 기다리는 동안 스레드(실제로 일하는 일꾼)를 붙잡아 두는 작업은 `Dispatchers.IO`로 감싸라고 했습니다. 하지만 "왜 IO여야 하고, Default는 안 되는지", "둘은 정확히 무엇이 다른지"는 짧게만 넘어갔습니다. 실무에서 코루틴이 느려지거나 멈추는 문제가 바로 이 지점에서 나오기도 합니다.
 
 이 글에서는 코루틴(기다리는 동안 스레드를 놓아주는 가벼운 작업 단위)이 **어느 스레드에서 실행될지를 정하는 도구, Dispatcher**를 자세히 다룹니다. 코루틴 글의 식당 비유를 그대로 이어서 설명하니, 그 글을 먼저 읽고 오시면 더 편합니다. Flow도 결국 Dispatcher 위에서 돌기 때문에, 앞서 쓴 [Flow 글](/posts/kotlin-flow/)의 `flowOn`을 이해하는 데도 도움이 됩니다.
 
@@ -54,7 +54,7 @@ tags:
 | `Dispatchers.Default` | 계산 위주 작업 (정렬, 변환, 압축 등) | CPU 코어 수만큼 | 손이 바쁜 조리 담당 |
 | `Dispatchers.IO` | 블로킹 입출력 (파일, DB, 네트워크) | 기본 최대 64개 (코어 수가 더 많으면 코어 수) | 냉동창고에 다녀오는 심부름 담당 |
 | `Dispatchers.Main` | 화면(UI) 갱신 | 화면 전용 스레드 1개 | 손님 앞에 서는 홀 담당 |
-| `Dispatchers.Unconfined` | 호출한 스레드에서 바로 시작하고, 재개는 아무 스레드나 | 정해지지 않음 | 주방장 없이 눈앞의 사람이 일단 시작 |
+| `Dispatchers.Unconfined` | 호출한 스레드에서 바로 시작하고, 재개는 재개시킨 쪽의 스레드에서 | 정해지지 않음 | 주방장 없이 눈앞의 사람이 일단 시작 |
 | `limitedParallelism(n)` | 풀 안에서 **동시에 쓸 수 있는 스레드 수를 n개로 제한**한 Dispatcher | 최대 n개 | 이 일에는 요리사 n명까지만 배정 |
 | 직접 만든 풀 | `ExecutorService`를 Dispatcher로 변환 | 만든 대로 | 전담 팀을 따로 고용 |
 
@@ -65,7 +65,7 @@ tags:
 
 ## 스레드 풀 점유 영역
 
-Default와 IO가 서로 다른 스레드 풀이라고 생각하기 쉽지만 **실제로는 하나의 스레드 풀을 나눠 씁니다.** 그 풀 안에서 코어 수만큼의 영역은 Default가, 필요할 때 늘어나는 여분 영역은 IO가 주로 사용합니다.
+Default와 IO가 서로 다른 스레드 풀이라고 생각하기 쉽지만 **실제로는 하나의 스레드 풀을 나눠 씁니다.** 그 풀 안에서 코어 수만큼의 영역은 Default가, 필요할 때 늘어나는 여분 영역은 IO가 주로 사용합니다. 영역은 스레드마다 정해진 자리가 아니라, 동시에 쓸 수 있는 스레드 수의 몫입니다.
 
 > 🍳 **비유: 하나의 주방, 두 가지 근무 구역**
 >
@@ -129,7 +129,7 @@ Default와 IO가 서로 다른 스레드 풀이라고 생각하기 쉽지만 **�
 
 ### `limitedParallelism`: 풀 안에서 쓸 수 있는 몫 정하기
 
-`limitedParallelism(n)`은 새 스레드를 만드는 것이 아니라, 기존 풀 위에 **"동시에 n개까지만"이라는 한도를 건 Dispatcher**를 만듭니다.
+`limitedParallelism(n)`은 별도의 스레드 풀을 만드는 것이 아니라, 기존 풀 위에 **"동시에 n개까지만"이라는 한도를 건 Dispatcher**를 만듭니다.
 
 | 실험 (8코어 환경) | 걸린 시간 |
 | --- | --- |
@@ -210,6 +210,8 @@ Executors.newFixedThreadPool(2).asCoroutineDispatcher().use { dispatcher ->
 Default의 스레드는 코어 수만큼밖에 없습니다. 블로킹 호출 몇 개가 자리를 모두 차지하면 **다른 코루틴이 실행될 스레드가 없어서 멈춥니다.**
 
 ```kotlin
+val cores = Runtime.getRuntime().availableProcessors()
+
 coroutineScope {
     repeat(cores) { launch(Dispatchers.Default) { Thread.sleep(1000) } }   // 코어 수만큼 자리를 모두 차지
     delay(100)
@@ -262,7 +264,7 @@ IllegalStateException: Module with the Main dispatcher is missing. Add dependenc
 
 ## 알아둘 점
 
-> 💡 Dispatcher를 고를 때의 기준은 간단합니다. **"이 코드가 CPU를 쓰는가(Default), 기다리는가(IO), 화면인가(Main)?"** 그리고 기다리는 코드는 `suspend` 함수(`delay`, 코루틴을 지원하는 라이브러리)라면 Dispatcher와 상관없이 스레드를 놓아주므로 걱정하지 않아도 됩니다. 문제는 **스레드를 붙잡는 블로킹 호출**입니다.
+> 💡 Dispatcher를 고를 때의 기준은 간단합니다. **"이 코드가 CPU를 쓰는가(Default), 기다리는가(IO), 화면인가(Main)?"** 그리고 기다리는 코드가 `delay`나 코루틴을 지원하는 라이브러리의 `suspend` 함수라면 Dispatcher와 상관없이 스레드를 놓아주므로 걱정하지 않아도 됩니다. 문제는 **스레드를 붙잡는 블로킹 호출**입니다.
 
 - **스레드 수는 환경에 따라 다릅니다.** Default는 코어 수에 따라 달라지고, IO의 기본 64개는 코어 수가 64보다 많은 환경에서는 달라질 수 있습니다.
 - **가상 스레드와 함께 쓰는 방법도 있습니다.** 블로킹 라이브러리가 많다면 `IO` 대신 가상 스레드 기반 Dispatcher를 쓰는 것도 선택지입니다. 자세한 내용은 [코루틴 글](/posts/kotlin-coroutines/)을 참고하세요.
@@ -275,7 +277,7 @@ Dispatcher는 **코루틴이 어느 스레드에서 실행될지를 정하는 �
 
 - **종류와 역할:** `Default`는 계산, `IO`는 블로킹 입출력, `Main`은 화면입니다. `limitedParallelism`으로 풀 안에서의 몫을 제한할 수 있습니다.
 - **스레드 풀 점유 영역:** Default와 IO는 같은 풀 위의 다른 영역이라 `withContext`로 옮겨도 스레드가 바뀌지 않을 수 있고, 비용이 작습니다.
-- **주의할 점:** Default에서의 블로킹 호출은 풀 전체를 멈추게 합니다. `suspend` 함수는 `withContext`로 스스로 실행 위치를 책임지게 하세요.
+- **주의할 점:** Default에서의 블로킹 호출은 Default에서 도는 다른 코루틴까지 멈추게 합니다. `suspend` 함수는 `withContext`로 스스로 실행 위치를 책임지게 하세요.
 
 > 🎯 **사용하는 이유:** 작업의 성격(계산, 대기, 화면)에 맞는 스레드에서 코루틴을 실행해, 적은 스레드로도 서비스가 멈추지 않게 하기 위해서입니다.
 >

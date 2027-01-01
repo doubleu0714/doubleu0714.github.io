@@ -249,7 +249,7 @@ flow { withContext(Dispatchers.IO) { emit(1) } }.collect()
 // IllegalStateException: Flow invariant is violated: ...
 ```
 
-직접 실행하면 `Flow invariant is violated`라는 예외가 납니다. Flow는 값을 내보내는 코루틴과 받는 코루틴이 **같은 컨텍스트**에 있다는 약속을 지켜야 하기 때문입니다. 실행 위치를 바꾸려면 앞에서 본 `flowOn`을 쓰세요.
+직접 실행하면 `Flow invariant is violated`라는 예외가 납니다. Flow는 값을 내보내는 코루틴과 받는 코루틴이 **같은 컨텍스트**(Dispatcher 같은 코루틴의 실행 환경)에 있다는 약속을 지켜야 하기 때문입니다. 실행 위치를 바꾸려면 앞에서 본 `flowOn`을 쓰세요.
 
 ### 3. `collect`는 Flow가 끝날 때까지 돌아오지 않습니다
 
@@ -257,7 +257,7 @@ flow { withContext(Dispatchers.IO) { emit(1) } }.collect()
 
 ```kotlin
 val k = launch {
-    inf.collect { }
+    state.collect { }   // 앞에서 만든 StateFlow
     println("여기는 도달 안 함")
 }
 ```
@@ -266,7 +266,7 @@ val k = launch {
 
 ### 4. 값을 놓칠 수 있습니다 (StateFlow)
 
-`StateFlow`는 소비자가 느리면 **중간 값을 건너뛰고 최신 값만** 전달합니다. 예컨대 "접수 → 조리중 → 완료"가 순식간에 바뀌면 소비자는 "완료"만 볼 수도 있습니다. 모든 변화를 하나도 빠짐없이 받아야 하는 용도라면 `SharedFlow`나 `Channel`이 맞습니다.
+`StateFlow`는 소비자가 느리면 **중간 값을 건너뛰고 최신 값만** 전달합니다. 예컨대 "접수 → 조리중 → 완료"가 순식간에 바뀌면 소비자는 "완료"만 볼 수도 있습니다. 모든 변화를 하나도 빠짐없이 받아야 하는 용도라면 `SharedFlow`나 `Channel`이 맞습니다. 다만 기본 설정의 `SharedFlow`는 구독자가 없을 때 내보낸 값을 버리므로, 받는 쪽이 아직 없을 때의 값까지 필요하다면 `Channel`을 쓰세요.
 
 ### 5. `catch`의 위치가 중요합니다
 
@@ -277,7 +277,7 @@ val k = launch {
 > 💡 Flow는 단순한 데이터 변환에는 편하지만, 값의 흐름이 복잡해질수록 연산자 조합이 어려워질 수 있습니다. 먼저 `map`, `filter`, `collect`로 충분한지 확인하고, 필요할 때 `buffer`, `flowOn`, 핫 스트림을 하나씩 추가하세요.
 
 - **연산자의 종류가 많습니다.** 이 글에서는 자주 쓰는 일부만 다뤘습니다. 값을 합치는 `combine`, `zip`, 새 값이 오면 이전 작업을 취소하는 `flatMapLatest` 등은 공식 문서에서 확인하세요.
-- **이 글의 코드는 직접 실행해서 출력을 확인했습니다.** Kotlin 2.4.21, kotlinx-coroutines 1.11.0, JDK 21 환경이며, 시간 측정값은 실행 환경에 따라 달라질 수 있습니다.
+- **출력이나 시간을 적어 둔 예제는 직접 실행해서 확인했습니다.** Kotlin 2.4.21, kotlinx-coroutines 1.11.0, JDK 21 환경이며, 시간 측정값은 실행 환경에 따라 달라질 수 있습니다.
 
 ## 정리
 

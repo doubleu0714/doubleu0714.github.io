@@ -12,7 +12,7 @@ tags:
 
 > 테스트할 때 데이터베이스는 뭘 써야 하지?
 
-데이터베이스(DB)는 서비스의 정보를 저장해 두는 창고입니다. 이 글에서는 그 질문에 대한 요즘의 정답 중 하나인 **Testcontainers**를 소개합니다. 개발자가 아니어도 읽을 수 있도록 식당 비유를 곁들여 설명해 보겠습니다.
+이 글에서는 그 질문에 대한 요즘의 정답 중 하나인 **Testcontainers**를 소개합니다. 데이터베이스(DB)는 서비스의 정보를 저장해 두는 창고입니다. 개발자가 아니어도 읽을 수 있도록 식당 비유를 곁들여 설명해 보겠습니다.
 
 ## 왜 Testcontainers를 쓸까?
 
@@ -129,6 +129,8 @@ dependencies {
 
 ### 가장 기본적인 테스트
 
+Testcontainers와 관련된 `import`만 적고, Spring과 JUnit의 `import`는 생략했습니다.
+
 ```kotlin
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.testcontainers.junit.jupiter.Container
@@ -157,7 +159,9 @@ class MemberRepositoryTest(
 }
 ```
 
-> 💡 Kotlin에는 Java의 `static`이 없어서 `companion object`에 `@JvmStatic`을 붙여 같은 효과를 냅니다. 테스트 클래스 전체가 공유하는 컨테이너를 선언할 때 쓰는 관용구입니다.
+> 💡 Kotlin에는 Java의 `static`이 없어서, 테스트 클래스 전체가 공유하는 컨테이너는 `companion object`에 선언합니다. Kotlin은 이 프로퍼티를 바깥 클래스의 `static` 필드로 컴파일합니다. `@JvmStatic`은 메서드까지 `static`으로 만들어 주는 표시로, 아래 `@DynamicPropertySource`처럼 `static` 메서드가 필요한 곳에서 꼭 필요합니다.
+
+같은 클래스 안의 테스트끼리는 이 컨테이너를 함께 쓰므로, 앞 테스트가 남긴 데이터는 정리해야 합니다. 정리하는 방법은 뒤에서 컨테이너를 공유할 때 함께 설명합니다.
 
 어노테이션 세 개가 핵심입니다.
 
@@ -171,7 +175,7 @@ class MemberRepositoryTest(
 
 ### 예전 방식: `@DynamicPropertySource`
 
-Spring Boot 3.1 이전에는 접속 정보를 직접 넘겨줘야 했습니다. 오래된 프로젝트에서 이런 코드를 만나면 같은 일을 하는 코드라고 이해하면 됩니다.
+Spring Boot 3.1 이전에는 접속 정보를 직접 넘겨줘야 했습니다. 오래된 프로젝트에서 이런 코드를 만나면 같은 일을 하는 코드라고 이해하면 됩니다. 앞 예제의 `companion object`에서 `@ServiceConnection`을 빼고 아래 함수를 추가한 모습이며, 컨테이너 선언은 생략했습니다.
 
 ```kotlin
 companion object {
