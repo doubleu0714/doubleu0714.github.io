@@ -29,7 +29,7 @@ JDBC 코드에서 직접 `connection.autoCommit = false`로 자동 커밋을 끄
 **5. 스프링은 이 한계를 어떻게 극복했나요?**
 `PlatformTransactionManager`라는 **공통 인터페이스로 기술별 차이를 감추고**, `@Transactional`로 **트랜잭션의 경계를 선언만 하게** 했습니다. 시작한 트랜잭션은 현재 스레드에 묶어 두어 파라미터 없이도 같은 트랜잭션을 이어 쓰게 했고, 트랜잭션 메서드끼리 서로 부를 때의 규칙(전이 레벨)도 선언으로 정하게 했습니다.
 
-> 🎯 **사용하는 이유:** 여러 DB 작업을 **All or Nothing**(전부 반영하거나 하나도 반영하지 않음)으로 묶어, 오류나 동시 요청 속에서도 데이터가 앞뒤가 맞게 유지되도록 하기 위해서입니다.
+> 🎯 **사용하는 이유:** 여러 DB 작업을 **All or Nothing**(전부 반영하거나 하나도 반영하지 않음)으로 묶어, 오류나 동시 요청 속에서도 데이터의 앞뒤가 맞게 유지되도록 하기 위해서입니다.
 >
 > 🎯 **극복한 문제:** 메서드마다 commit/rollback 코드를 반복하고 `Connection`을 파라미터로 넘기며 기술별 API에 묶이던 문제를, 공통 추상화와 선언적 경계(`@Transactional`)로 해결했습니다.
 
@@ -37,7 +37,7 @@ JDBC 코드에서 직접 `connection.autoCommit = false`로 자동 커밋을 끄
 
 > 🍳 **비유: 테이블마다 붙는 계산서**
 >
-> 식당에서 한 테이블이 주문하는 음식은 모두 **계산서 한 장**에 적힙니다. 손님이 나갈 때 계산서를 한꺼번에 결제하면 그 주문들이 확정되고, 중간에 손님이 "다 취소할게요" 하면 계산서에 적힌 것이 통째로 없던 일이 됩니다. 계산서에 반만 결제하는 일은 없습니다.
+> 식당에서 한 테이블이 주문하는 음식은 모두 **계산서 한 장**에 적힙니다. 손님이 나갈 때 계산서를 한꺼번에 결제하면 그 주문들이 확정되고, 중간에 손님이 "다 취소할게요" 하면 계산서에 적힌 것이 통째로 없던 일이 됩니다. 계산서를 반만 결제하는 일은 없습니다.
 >
 > 계산서를 열고 닫는 일은 **계산대 매니저**가 맡습니다. 직원들은 "이 일은 계산서에 올려 주세요"라고 말만 하면 됩니다.
 
@@ -91,7 +91,7 @@ dependencies {
 }
 ```
 
-`kotlin("plugin.spring")`은 꼭 넣어야 합니다. Kotlin 클래스는 기본이 `final`이라 스프링이 프록시를 만들 수 없는데, 이 플러그인이 `@Service`, `@Component` 같은 클래스를 자동으로 `open`으로 만들어 줍니다.
+`kotlin("plugin.spring")`은 꼭 넣어야 합니다. Kotlin 클래스는 기본이 `final`이라 스프링이 프록시를 만들 수 없는데, 이 플러그인이 `@Service`, `@Component` 같은 애노테이션이 붙은 클래스를 자동으로 `open`으로 만들어 줍니다.
 
 ## 전이 레벨 (Propagation)
 
@@ -186,7 +186,7 @@ UnexpectedRollbackException: Transaction rolled back because it has been marked 
 
 `earn()`은 `REQUIRED`라 바깥 트랜잭션에 참여했습니다. 참여한 쪽에서 예외가 나가면 스프링은 **공유하는 트랜잭션 전체에 "롤백 전용" 표시**를 붙입니다. 바깥에서 예외를 삼켜도 이 표시는 지워지지 않아서, 커밋하려는 순간 롤백하고 예외를 던집니다. 그림 1의 ①번입니다.
 
-포인트 실패와 상관없이 주문을 살리고 싶다면 안쪽을 `NESTED`나 `REQUIRES_NEW`로 바꿉니다.
+포인트 실패와 상관없이 주문을 살리고 싶다면, 바깥에서 예외를 잡는 코드는 그대로 두고 안쪽을 `NESTED`나 `REQUIRES_NEW`로 바꿉니다.
 
 ```kotlin
 @Transactional(propagation = Propagation.NESTED)          // 세이브포인트까지만 롤백
@@ -243,7 +243,7 @@ fun writePaymentLog(orderId: Long) { ... }
 | `SERIALIZABLE` | + Phantom Read | 테이블들이 한 줄로 서서 차례로 주문하는 것처럼 보이게 함 |
 | `DEFAULT` (스프링 기본값) | DB 기본값을 따름 | 식당 원래 규칙대로 |
 
-실제 동작은 DB마다 다릅니다. 직접 확인한 기본값은 **PostgreSQL 17은 `read committed`, MySQL 8.4는 `REPEATABLE-READ`였습니다.** 아래는 PostgreSQL 17에서 두 트랜잭션을 동시에 돌려 본 결과입니다.
+실제 동작은 DB마다 다릅니다. 직접 확인해 보니 기본값은 **PostgreSQL 17이 `read committed`, MySQL 8.4가 `REPEATABLE-READ`였습니다.** 아래는 PostgreSQL 17에서 두 트랜잭션을 동시에 돌려 본 결과입니다.
 
 | 실험 (PostgreSQL 17) | 결과 |
 | --- | --- |
@@ -281,7 +281,7 @@ PostgreSQL은 `READ_UNCOMMITTED`를 요청해도 `READ_COMMITTED`처럼 동작�
 <figcaption>그림 2. 격리 수준을 올리면 사라지던 변경이 "오류"로 바뀌어 드러납니다. 저절로 8이 되지는 않습니다.</figcaption>
 </figure>
 
-실험 결과도 그림과 같았습니다. `READ_COMMITTED`에서는 오류 없이 **최종 재고 9**가 됐고, `REPEATABLE_READ`와 `SERIALIZABLE`에서는 B가 `CannotAcquireLockException`(`could not serialize access due to concurrent update`)으로 실패해 역시 9가 남았습니다. 격리 수준을 올리면 **조용히 사라지던 변경이 눈에 보이는 실패로 바뀔 뿐**이고, 재시도는 애플리케이션이 해야 합니다. 재고처럼 단순한 차감이라면 `update stock set qty = qty - 1`처럼 **DB 안에서 계산**하거나 `select ... for update`로 잠그는 편이 더 간단합니다.
+실험 결과도 그림과 같았습니다. `READ_COMMITTED`에서는 오류 없이 최종 재고가 9가 됐고, `REPEATABLE_READ`와 `SERIALIZABLE`에서는 B가 `CannotAcquireLockException`(`could not serialize access due to concurrent update`)으로 실패해 역시 9가 남았습니다. 격리 수준을 올리면 **조용히 사라지던 변경이 눈에 보이는 실패로 바뀔 뿐**이고, 재시도는 애플리케이션이 해야 합니다. 재고처럼 단순한 차감이라면 `update stock set qty = qty - 1`처럼 DB 안에서 계산하거나 `select ... for update`로 잠그는 편이 더 간단합니다.
 
 ### 지정 방법과 함정
 
@@ -305,7 +305,7 @@ class Inner(private val jdbc: JdbcTemplate) {
 | `Inner.report()`를 직접 호출 (새 트랜잭션) | `serializable` |
 | 기본 설정 `@Transactional` 메서드 안에서 호출 (참여) | `read committed` (무시됨, 예외도 없음) |
 
-> 💡 참여할 때 설정이 다르면 예외를 내게 하려면 트랜잭션 매니저의 `isValidateExistingTransaction`을 `true`로 설정합니다. 같은 이유로 `readOnly`, `timeout`도 참여하는 쪽에서는 효과가 없습니다.
+> 💡 참여할 때 설정이 다르면 예외를 내게 하려면 트랜잭션 매니저의 `isValidateExistingTransaction`을 `true`로 설정합니다. 격리 수준과 마찬가지로 `readOnly`, `timeout`도 참여하는 쪽에서는 효과가 없습니다.
 
 ## 트랜잭션 이벤트
 
@@ -313,7 +313,7 @@ class Inner(private val jdbc: JdbcTemplate) {
 >
 > 주문이 들어오자마자 "결제 완료" 문자를 보내면 곤란합니다. 손님이 계산 직전에 취소할 수도 있으니까요. 그래서 직원은 문자 발송을 **메모지에 적어 계산대에 붙여 두고**, 매니저는 계산이 끝난 뒤 메모지를 보고 문자를 보냅니다. 계산이 취소되면 대신 "취소 안내" 메모만 처리합니다.
 
-스프링의 트랜잭션 이벤트가 바로 이 메모지입니다. 트랜잭션 안에서 `publishEvent()`를 호출하면 리스너가 **바로 실행되지 않고 현재 트랜잭션에 예약**됩니다. 그리고 트랜잭션이 정한 단계에 도달했을 때 실행됩니다.
+스프링의 트랜잭션 이벤트가 바로 이 메모지입니다. 트랜잭션 안에서 `publishEvent()`로 이벤트를 발행하면, 그 이벤트를 받아 처리하는 리스너가 **바로 실행되지 않고 현재 트랜잭션에 예약**됩니다. 그리고 트랜잭션이 정한 단계에 도달했을 때 실행됩니다.
 
 | 단계 (`TransactionPhase`) | 실행 시점 | 비유 | 주로 쓰는 곳 |
 | --- | --- | --- | --- |
@@ -354,7 +354,7 @@ class Inner(private val jdbc: JdbcTemplate) {
 <g class="dg-on dg-on-55"><rect class="dg-cancel" x="336" y="182" width="120" height="44" rx="6"/><text class="dg-center dg-cancel-text" x="396" y="204">롤백</text></g>
 <g class="dg-on dg-on-75"><rect class="dg-a" x="476" y="182" width="148" height="44" rx="6"/><text class="dg-center dg-a-text" x="550" y="204">AFTER_ROLLBACK</text><rect class="dg-a" x="476" y="234" width="148" height="34" rx="6"/><text class="dg-center dg-a-text" x="550" y="251">AFTER_COMPLETION</text><text class="dg-label" x="16" y="256">BEFORE_COMMIT·AFTER_COMMIT은 실행 안 됨</text></g>
 </svg>
-<figcaption>그림 3. 이벤트는 발행 순간이 아니라 트랜잭션의 결과에 맞춰 실행됩니다.</figcaption>
+<figcaption>그림 3. 리스너는 이벤트를 발행한 순간이 아니라 트랜잭션의 결과에 맞춰 실행됩니다.</figcaption>
 </figure>
 
 ### 리스너 구현 방식
@@ -442,7 +442,7 @@ fun order(orderId: Long) {
 
 ### 전이 레벨·격리 수준에 따른 주의사항
 
-트랜잭션 이벤트는 "**어느 트랜잭션에 예약됐는지**"와 "**리스너가 어느 트랜잭션에서 실행되는지**"에 따라 결과가 크게 달라집니다. 직접 실험한 함정들을 정리했습니다.
+트랜잭션 이벤트는 "**어느 트랜잭션에 예약됐는지**"와 "**리스너가 어느 트랜잭션에서 실행되는지**"에 따라 결과가 크게 달라집니다.
 
 **1. `AFTER_COMMIT` 리스너에서 DB에 쓰면 사라질 수 있습니다**
 
@@ -474,7 +474,7 @@ fun on(e: OrderPlaced) {
 }
 ```
 
-스프링도 이 실수를 막아 줍니다. 리스너에 기본값(`REQUIRED`)인 `@Transactional`을 붙이면 **애플리케이션이 시작되지 않습니다.**
+리스너에 `@Transactional`만 붙이고 `REQUIRES_NEW`를 빠뜨리는 실수는 스프링이 막아 줍니다. 기본값(`REQUIRED`)인 `@Transactional`을 붙이면 **애플리케이션이 시작되지 않습니다.**
 
 ```text
 @TransactionalEventListener method must not be annotated with @Transactional unless when declared as REQUIRES_NEW or NOT_SUPPORTED
@@ -688,7 +688,7 @@ suspend fun order() {
 
 > 🍳 **비유: 매니저 없는 작은 가게**
 >
-> 계산대 매니저가 없는 작은 가게에서는 사장이 직접 계산서를 펴고, 다 받으면 결제하고, 문제가 생기면 찢습니다. 손이 많이 가지만 무슨 일이 일어나는지 전부 눈에 보입니다. 필요하면 매니저 한 명만 "계산 업무만" 맡기는 방법도 있습니다.
+> 계산대 매니저가 없는 작은 가게에서는 사장이 직접 계산서를 펴고, 주문을 다 받으면 결제하고, 문제가 생기면 찢습니다. 손이 많이 가지만 무슨 일이 일어나는지 전부 눈에 보입니다. 필요하면 매니저 한 명에게 "계산 업무만" 맡기는 방법도 있습니다.
 
 스프링 컨테이너(빈, 프록시) 없이 트랜잭션을 거는 방법은 두 가지입니다.
 
@@ -762,7 +762,7 @@ fun main() {
 | `afterCommit` 콜백 등록 후 정상 종료 | 커밋 후 콜백 실행 |
 | 바깥 `TransactionTemplate` 안에서 `REQUIRES_NEW` 실행 후 바깥 예외 | 안쪽 기록만 남음 |
 
-`@Transactional` 애노테이션과 이벤트 리스너(`@TransactionalEventListener`)는 스프링 컨테이너가 프록시와 리스너를 만들어 줘야 동작하므로 이 방식에서는 쓸 수 없습니다. 대신 `TransactionSynchronization`을 직접 등록하면 같은 효과를 얻습니다. 그리고 이 방식도 `ThreadLocal`에 연결을 묶으므로, **블록 안에서 스레드를 바꾸면 트랜잭션 밖으로 나가는 문제는 똑같이 생깁니다.**
+`@Transactional` 애노테이션과 이벤트 리스너(`@TransactionalEventListener`)는 스프링 컨테이너가 프록시와 리스너를 만들어 줘야 동작하므로 이 방식에서는 쓸 수 없습니다. 대신 트랜잭션의 경계는 `TransactionTemplate`으로 정하고, 커밋 후 처리는 `TransactionSynchronization`을 직접 등록하면 같은 효과를 얻습니다. 그리고 이 방식도 `ThreadLocal`에 연결을 묶으므로, **블록 안에서 스레드를 바꾸면 트랜잭션 밖으로 나가는 문제는 똑같이 생깁니다.**
 
 ## 알아둘 점
 
@@ -780,11 +780,11 @@ fun main() {
 
 - **전이 레벨:** 이미 열린 계산서가 있을 때 붙을지(`REQUIRED`), 따로 끊을지(`REQUIRES_NEW`), 줄을 그을지(`NESTED`)를 정합니다. `REQUIRED`에서 안쪽 실패를 삼켜도 전체가 롤백된다는 점을 기억하세요.
 - **격리 수준:** 동시에 도는 트랜잭션이 서로를 얼마나 볼지 정합니다. 새 트랜잭션을 시작할 때만 적용되고, 실제 동작은 DB마다 다릅니다.
-- **트랜잭션 이벤트:** 이벤트는 **발행한 순간의 트랜잭션**에 예약됩니다. `AFTER_COMMIT`에서 쓰려면 `REQUIRES_NEW`, `REQUIRES_NEW`·`NESTED` 안에서의 발행은 바깥 결과와 어긋날 수 있습니다.
+- **트랜잭션 이벤트:** 이벤트는 **발행한 순간의 트랜잭션**에 예약됩니다. `AFTER_COMMIT` 리스너에서 DB에 쓰려면 `REQUIRES_NEW`를 붙이세요. `REQUIRES_NEW`나 `NESTED` 안에서 발행한 이벤트는 바깥 결과와 어긋날 수 있습니다.
 - **논블로킹:** JDBC·JPA 트랜잭션은 스레드에 묶여서 스레드를 바꾸면 사라지고, `suspend` 함수의 `@Transactional`은 조용히 무시됩니다. R2DBC는 컨텍스트가 트랜잭션을 들고 다니지만 이벤트는 `TransactionalEventPublisher`로 발행해야 합니다.
 - **POJO:** JDBC로 직접 하거나, `spring-tx`의 `TransactionTemplate`을 라이브러리로만 쓸 수 있습니다.
 
-> 🎯 **사용하는 이유:** 여러 DB 작업을 **All or Nothing**(전부 반영하거나 하나도 반영하지 않음)으로 묶어, 오류나 동시 요청 속에서도 데이터가 앞뒤가 맞게 유지되도록 하기 위해서입니다.
+> 🎯 **사용하는 이유:** 여러 DB 작업을 **All or Nothing**(전부 반영하거나 하나도 반영하지 않음)으로 묶어, 오류나 동시 요청 속에서도 데이터의 앞뒤가 맞게 유지되도록 하기 위해서입니다.
 >
 > 🎯 **극복한 문제:** 메서드마다 commit/rollback 코드를 반복하고 `Connection`을 파라미터로 넘기며 기술별 API에 묶이던 문제를, 공통 추상화와 선언적 경계(`@Transactional`)로 해결했습니다.
 
