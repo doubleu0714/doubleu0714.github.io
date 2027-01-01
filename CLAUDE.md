@@ -60,6 +60,12 @@ GitHub Pages + Astro([AstroPaper](https://github.com/satnaing/astro-paper) 테�
 - 라이브러리 이름·패키지 경로·버전은 기억에 의존하지 말고 Maven Central 등 실제 배포 정보로 확인한다. (예: Testcontainers 2.0에서 모듈명이 `testcontainers-postgresql`, 클래스가 `org.testcontainers.postgresql.PostgreSQLContainer`로 바뀜)
 - 실행해 보지 못한 코드는 사용자에게 "실제로 컴파일/실행하지 못했다"고 알린다.
 
+### 퇴고
+- **글 초안을 완성하거나 기존 글을 크게 고쳤으면, PR을 올리기 전에 `post-editor` 서브에이전트(`.claude/agents/post-editor.md`)에 퇴고를 맡긴다.** 글을 쓴 세션이 스스로 다시 읽는 것으로 대신하지 않는다.
+- 맡기기 전에 초안을 먼저 커밋한다. 그래야 `git diff`에 퇴고로 바뀐 부분만 남는다.
+- 글 파일 경로와 함께, 글만 봐서는 알 수 없는 것(사용자가 꼭 넣어 달라고 한 내용, 그대로 두어야 할 부분)을 알려 준다. 사용자가 쓴 원고를 그대로 싣는 글이면 "검토만" 맡긴다.
+- 퇴고가 끝나면 diff에서 사실·수치·코드가 바뀌지 않았는지 확인하고, 보고된 의문점은 직접 확인해 고친다. 판단이 필요한 것은 사용자에게 묻는다.
+
 ## 개발
 
 - Node 22 필요 (`nvm use`)
