@@ -177,7 +177,7 @@ class ApproveService(
 file=$(jq -r '.tool_input.file_path // empty')
 [[ "$file" == */payment/*.kt ]] || exit 0
 
-if grep -nE '(amount|fee|price|balance)[A-Za-z]*\s*:\s*(Double|Float)' "$file" >&2; then
+if grep -niE '(amount|fee|price|balance)[A-Za-z]*\s*:\s*(Double|Float)' "$file" >&2; then
   echo "규칙 MONEY-01: 금액은 Money(또는 Long/BigDecimal)로 다룹니다. Double/Float는 쓰지 마세요." >&2
   exit 2
 fi
@@ -197,7 +197,7 @@ Boris Cherny는 같은 팟캐스트에서 Claude Code 팀의 코드 리뷰가 �
 | --- | --- | --- |
 | 돈의 흐름을 바꾸는 코드 | 금액 계산, 승인·취소 상태 전이, 정산, 재시도 | 자동 검사 후 도메인을 아는 사람이 직접 읽고 승인 |
 | 돈을 다루지 않는 서비스 코드 | 조회 API, 관리자 화면, 로깅 | 별도 모델의 코드·보안 리뷰 후 사람은 요약과 경고만 확인 |
-| 동작이 바뀌지 않는 변경 | 이름 변경, 포맷, 테스트 보강 | 자동 검사 통과 시 병합 |
+| 동작이 바뀌지 않는 변경 | 이름 변경, 포맷, 기존 기대값을 바꾸지 않는 테스트 보강 | 자동 검사 통과 시 병합 |
 
 몇 가지 주의점이 있습니다.
 
