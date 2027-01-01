@@ -243,7 +243,7 @@ fun writePaymentLog(orderId: Long) { ... }
 | `SERIALIZABLE` | + Phantom Read | 테이블들이 한 줄로 서서 차례로 주문하는 것처럼 보이게 함 |
 | `DEFAULT` (스프링 기본값) | DB 기본값을 따름 | 식당 원래 규칙대로 |
 
-실제 동작은 DB마다 다릅니다. 직접 확인한 기본값은 **PostgreSQL 17은 `read committed`, MySQL 8.4는 `REPEATABLE-READ`**였습니다. 아래는 PostgreSQL 17에서 두 트랜잭션을 동시에 돌려 본 결과입니다.
+실제 동작은 DB마다 다릅니다. 직접 확인한 기본값은 **PostgreSQL 17은 `read committed`, MySQL 8.4는 `REPEATABLE-READ`였습니다.** 아래는 PostgreSQL 17에서 두 트랜잭션을 동시에 돌려 본 결과입니다.
 
 | 실험 (PostgreSQL 17) | 결과 |
 | --- | --- |
@@ -442,7 +442,7 @@ fun order(orderId: Long) {
 
 ### 전이 레벨·격리 수준에 따른 주의사항
 
-트랜잭션 이벤트는 **"어느 트랜잭션에 예약됐는지"**와 **"리스너가 어느 트랜잭션에서 실행되는지"**에 따라 결과가 크게 달라집니다. 직접 실험한 함정들을 정리했습니다.
+트랜잭션 이벤트는 "**어느 트랜잭션에 예약됐는지**"와 "**리스너가 어느 트랜잭션에서 실행되는지**"에 따라 결과가 크게 달라집니다. 직접 실험한 함정들을 정리했습니다.
 
 **1. `AFTER_COMMIT` 리스너에서 DB에 쓰면 사라질 수 있습니다**
 
